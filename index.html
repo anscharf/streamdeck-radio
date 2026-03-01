@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="StreamDeck">
+  <meta name="theme-color" content="#0f0f1a">
+  <title>StreamDeck Radio</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='30' fill='%230f0f1a'/><circle cx='90' cy='82' r='42' fill='none' stroke='%23e8b830' stroke-width='5'/><circle cx='90' cy='82' r='22' fill='%23e8b830'/><rect x='70' y='132' width='40' height='14' rx='3' fill='%23e8b830'/><rect x='82' y='124' width='16' height='12' fill='%23e8b830'/></svg>">
+  <style>
+    /* ============================================
+       CSS Custom Properties & Reset
+       ============================================ */
+    :root {
+      /* Darkmode Farben (Standard) */
+      --bg-primary: #0f0f1a;
+      --bg-secondary: #1a1a2e;
+      --bg-card: #16213e;
+      --bg-card-hover: #1c2a4a;
+      --bg-player: #0a0a15;
+      --text-primary: #e0e0e0;
+      --text-secondary: #8892a4;
+      --text-muted: #5a6477;
+      --accent: #e8b830;
+      --accent-glow: rgba(232, 184, 48, 0.3);
+      --accent-secondary: #4a9eff;
+      --danger: #ff4757;
+      --success: #2ed573;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-active: rgba(232, 184, 48, 0.4);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.6);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --player-height: 72px;
+    }
+
+    /* Lightmode */
+    [data-theme="light"] {
+      --bg-primary: #f0f2f5;
+      --bg-secondary: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f5f7fa;
+      --bg-player: #ffffff;
+      --text-primary: #1a1a2e;
+      --text-secondary: #5a6477;
+      --text-muted: #8892a4;
+      --accent: #c49b20;
+      --accent-glow: rgba(196, 155, 32, 0.2);
+      --border: rgba(0, 0, 0, 0.08);
+      --border-active: rgba(196, 155, 32, 0.4);
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      --shadow-lg: 0 4px 24px rgba(0, 0, 0, 0.12);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100%;
+      height: 100%;
+      overflow: hidden;
+      transition: background var(--transition), color var(--transition);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ============================================
+       App-Layout
+       ============================================ */
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      height: 100dvh;
+    }
+
+    /* ============================================
+       Header
+       ============================================ */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      padding-top: calc(12px + var(--safe-top));
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 100;
+      gap: 8px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .logo {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .app-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      white-space: nowrap;
+    }
+
+    .app-title span {
+      color: var(--accent);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition);
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border-color: var(--border-active);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+
+    .icon-btn.active {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    /* ============================================
+       Hauptbereich (scrollbar)
+       ============================================ */
+    .main-content {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 20px;
+      padding-bottom: calc(var(--player-height) + 20px + var(--safe-bottom));
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* ============================================
+       Sender-Grid
+       ============================================ */
+    .stations-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* ============================================
+       Sender-Karte
+       ============================================ */
+    .station-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      cursor: pointer;
+      transition: all var(--transition);
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .station-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--card-accent, var(--accent-secondary));
+      opacity: 0;
+      transition: opacity var(--transition);
+    }
+
+    .station-card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-active);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow);
+    }
+
+    .station-card:hover::before {
+      opacity: 1;
+    }
+
+    .station-card:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .station-card.playing {
+      border-color: var(--accent);
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .station-card.playing::before {
+      opacity: 1;
+      background: var(--accent);
+    }
+
+    /* Hauptsender-Karte */
+    .station-card.featured {
+      grid-column: 1 / -1;
+      border-color: var(--accent);
+      border-width: 2px;
+      background: linear-gradient(135deg, var(--bg-card) 0%, rgba(232, 184, 48, 0.05) 100%);
+    }
+
+    .station-card.featured::before {
+      opacity: 1;
+      background: linear-gradient(90deg, var(--accent), #f0d060, var(--accent));
+      height: 3px;
+    }
+
+    @media (min-width: 768px) {
+      .station-card.featured {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 20px;
+        padding: 20px 24px;
+      }
+    }
+
+    .station-card-inner {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .station-cover {
+      width: 52px;
+      height: 52px;
+      border-radius: var(--radius-sm);
+      background: var(--card-accent, var(--accent-secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .featured .station-cover {
+      width: 60px;
+      height: 60px;
+      font-size: 26px;
+    }
+
+    .station-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .station-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .station-name {
+      font-weight: 600;
+      font-size: 15px;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .featured .station-name {
+      font-size: 18px;
+    }
+
+    .station-badge {
+      background: var(--accent);
+      color: #000;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      letter-spacing: 0.3px;
+    }
+
+    .station-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .station-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 12px;
+      justify-content: flex-end;
+    }
+
+    .featured .station-actions {
+      margin-top: 0;
+    }
+
+    .station-action-btn {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: all var(--transition);
+    }
+
+    .station-action-btn:hover {
+      border-color: var(--text-muted);
+      color: var(--text-primary);
+    }
+
+    .station-action-btn.danger:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* Equalizer-Animation */
+    .equalizer {
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 20px;
+      position: absolute;
+      bottom: 6px;
+      right: 6px;
+    }
+
+    .equalizer .bar {
+      width: 3px;
+      background: var(--accent);
+      border-radius: 1px;
+      animation: eq-bounce 0.8s ease-in-out infinite;
+    }
+
+    .equalizer .bar:nth-child(1) { height: 30%; animation-delay: 0s; }
+    .equalizer .bar:nth-child(2) { height: 60%; animation-delay: 0.15s; }
+    .equalizer .bar:nth-child(3) { height: 40%; animation-delay: 0.3s; }
+    .equalizer .bar:nth-child(4) { height: 80%; animation-delay: 0.1s; }
+    .equalizer .bar:nth-child(5) { height: 50%; animation-delay: 0.25s; }
+
+    @keyframes eq-bounce {
+      0%, 100% { transform: scaleY(0.3); }
+      50% { transform: scaleY(1); }
+    }
+
+    /* Dragging */
+    .station-card.dragging {
+      opacity: 0.5;
+      transform: scale(0.95);
+    }
+
+    .station-card.drag-over {
+      border-color: var(--accent);
+      border-style: dashed;
+    }
+
+    /* ============================================
+       Bottom Player
+       ============================================ */
+    .bottom-player {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--player-height);
+      padding-bottom: var(--safe-bottom);
+      background: var(--bg-player);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding-left: 16px;
+      padding-right: 16px;
+      gap: 12px;
+      z-index: 200;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      transition: transform var(--transition);
+    }
+
+    .bottom-player.hidden {
+      transform: translateY(100%);
+    }
+
+    .player-station-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .player-cover {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .player-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .player-text {
+      min-width: 0;
+    }
+
+    .player-name {
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .play-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: #000;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      transition: all var(--transition);
+    }
+
+    .play-btn:hover {
+      transform: scale(1.08);
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+
+    .play-btn:active {
+      transform: scale(0.95);
+    }
+
+    .stop-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      transition: all var(--transition);
+    }
+
+    .stop-btn:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* Lautstärke */
+    .volume-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .volume-icon {
+      font-size: 16px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      width: 24px;
+      text-align: center;
+    }
+
+    .volume-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 80px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border);
+      outline: none;
+      transition: opacity var(--transition);
+    }
+
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 0 6px var(--accent-glow);
+    }
+
+    /* Loading/Error */
+    .player-status {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .player-status.loading {
+      color: var(--accent);
+    }
+
+    .player-status.error {
+      color: var(--danger);
+      background: rgba(255, 71, 87, 0.1);
+    }
+
+    /* ============================================
+       Modals
+       ============================================ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      transition: all var(--transition);
+    }
+
+    .modal-overlay.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 440px;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      transform: translateY(20px) scale(0.96);
+      transition: transform var(--transition);
+    }
+
+    .modal-overlay.visible .modal {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      transition: all var(--transition);
+    }
+
+    .modal-close:hover {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .modal-body {
+      padding: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color var(--transition);
+    }
+
+    .form-input:focus {
+      border-color: var(--accent);
+    }
+
+    .form-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .color-options {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .color-option {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .color-option:hover {
+      transform: scale(1.15);
+    }
+
+    .color-option.selected {
+      border-color: var(--text-primary);
+      box-shadow: 0 0 0 2px var(--bg-primary);
+    }
+
+    .modal-footer {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      padding: 16px 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn {
+      padding: 10px 20px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      transition: all var(--transition);
+      font-family: inherit;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-card);
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      background: rgba(255, 71, 87, 0.1);
+    }
+
+    /* ============================================
+       Toast-Benachrichtigungen
+       ============================================ */
+    .toast-container {
+      position: fixed;
+      top: calc(12px + var(--safe-top));
+      right: 16px;
+      z-index: 400;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      font-size: 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: toast-in 0.3s ease-out, toast-out 0.3s ease-in 2.7s forwards;
+      max-width: 320px;
+    }
+
+    .toast.error { border-color: var(--danger); }
+    .toast.success { border-color: var(--success); }
+
+    @keyframes toast-in {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    @keyframes toast-out {
+      from { transform: translateX(0); opacity: 1; }
+      to { transform: translateX(100%); opacity: 0; }
+    }
+
+    /* ============================================
+       Responsive
+       ============================================ */
+    @media (max-width: 768px) {
+      .stations-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .station-card.featured {
+        grid-column: 1;
+      }
+
+      .volume-slider {
+        width: 60px;
+      }
+
+      .header {
+        padding: 8px 12px;
+        padding-top: calc(8px + var(--safe-top));
+      }
+
+      .app-title {
+        font-size: 16px;
+      }
+
+      .logo {
+        width: 30px;
+        height: 30px;
+        font-size: 14px;
+      }
+
+      .icon-btn {
+        width: 34px;
+        height: 34px;
+        font-size: 14px;
+      }
+
+      .main-content {
+        padding: 14px;
+        padding-bottom: calc(var(--player-height) + 14px + var(--safe-bottom));
+      }
+    }
+
+    @media (min-width: 769px) and (max-width: 1024px) {
+      .stations-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .station-card.featured {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (min-width: 1025px) {
+      .stations-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .station-card.featured {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .volume-control {
+        display: none;
+      }
+    }
+
+    /* ============================================
+       Scrollbar
+       ============================================ */
+    .main-content::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .main-content::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .main-content::-webkit-scrollbar-thumb {
+      background: var(--text-muted);
+      border-radius: 3px;
+    }
+
+    /* ============================================
+       Utility
+       ============================================ */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+    }
+
+    /* Import/Export-Bereich im Menü */
+    .menu-section {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .menu-section:last-child {
+      border-bottom: none;
+    }
+
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 20px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 14px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background var(--transition);
+      text-align: left;
+    }
+
+    .menu-item:hover {
+      background: var(--bg-card);
+    }
+
+    .menu-item-icon {
+      font-size: 16px;
+      width: 24px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    /* Leerer Zustand */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .empty-state-text {
+      font-size: 16px;
+      margin-bottom: 8px;
+    }
+
+    .empty-state-hint {
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">📻</div>
+        <h1 class="app-title">Stream<span>Deck</span> Radio</h1>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="btn-theme" title="Theme wechseln">🌙</button>
+        <button class="icon-btn" id="btn-menu" title="Menü">☰</button>
+        <button class="icon-btn" id="btn-add" title="Sender hinzufügen">＋</button>
+      </div>
+    </header>
+
+    <!-- Sender-Grid -->
+    <main class="main-content" id="main-content">
+      <div class="stations-grid" id="stations-grid"></div>
+    </main>
+
+    <!-- Bottom Player -->
+    <div class="bottom-player hidden" id="bottom-player">
+      <div class="player-station-info">
+        <div class="player-cover" id="player-cover">—</div>
+        <div class="player-text">
+          <div class="player-name" id="player-name">Kein Sender ausgewählt</div>
+          <div class="player-desc" id="player-desc">—</div>
+        </div>
+      </div>
+      <span class="player-status" id="player-status"></span>
+      <div class="player-controls">
+        <button class="stop-btn" id="btn-stop" title="Stopp">⏹</button>
+        <button class="play-btn" id="btn-play" title="Play/Pause">▶</button>
+      </div>
+      <div class="volume-control">
+        <span class="volume-icon" id="volume-icon">🔊</span>
+        <input type="range" class="volume-slider" id="volume-slider" min="0" max="100" value="80">
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Sender bearbeiten/hinzufügen -->
+  <div class="modal-overlay" id="modal-station">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-station-title">Sender hinzufügen</h2>
+        <button class="modal-close" id="modal-station-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="station-edit-id">
+        <div class="form-group">
+          <label class="form-label" for="station-name">Name *</label>
+          <input class="form-input" type="text" id="station-name" placeholder="z.B. NDR 2" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="station-url">Stream-URL *</label>
+          <input class="form-input" type="url" id="station-url" placeholder="https://..." required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="station-desc">Beschreibung</label>
+          <input class="form-input" type="text" id="station-desc" placeholder="Genre, Region...">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="station-cover">Cover-Bild URL</label>
+          <input class="form-input" type="url" id="station-cover" placeholder="https://...bild.jpg">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Farbe</label>
+          <div class="color-options" id="color-options"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="modal-station-cancel">Abbrechen</button>
+        <button class="btn btn-danger" id="modal-station-delete" style="display:none">Löschen</button>
+        <button class="btn btn-primary" id="modal-station-save">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Menü -->
+  <div class="modal-overlay" id="modal-menu">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Menü</h2>
+        <button class="modal-close" id="modal-menu-close">✕</button>
+      </div>
+      <div class="modal-body" style="padding:0">
+        <div class="menu-section">
+          <button class="menu-item" id="menu-import">
+            <span class="menu-item-icon">📥</span> Senderliste importieren (JSON)
+          </button>
+          <button class="menu-item" id="menu-export">
+            <span class="menu-item-icon">📤</span> Senderliste exportieren (JSON)
+          </button>
+        </div>
+        <div class="menu-section">
+          <button class="menu-item" id="menu-reset">
+            <span class="menu-item-icon">🔄</span> Auf Werkseinstellungen zurücksetzen
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast-Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Versteckter File-Input -->
+  <input type="file" id="file-import" accept=".json" style="display:none">
+
+  <script>
+    // ============================================
+    // Standard-Sender (Werkseinstellungen)
+    // ============================================
+    const DEFAULT_STATIONS = [
+      {
+        id: 'jammfm',
+        name: 'Jamm FM',
+        url: 'https://ats.jammfm.nl:9221/jammfm',
+        description: 'Smooth & Funky 24/7 – Ouder-Amstel 104.9 FM',
+        cover: '',
+        color: '#e8b830',
+        featured: true,
+        website: 'https://www.jammfm.nl/'
+      },
+      {
+        id: 'dlf',
+        name: 'Deutschlandfunk',
+        url: 'https://st01.dlf.de/dlf/01/128/mp3/stream.mp3',
+        description: 'Nachrichten & Kultur',
+        cover: '',
+        color: '#4a9eff'
+      },
+      {
+        id: 'ndr2',
+        name: 'NDR 2',
+        url: 'https://icecast.ndr.de/ndr/ndr2/niedersachsen/mp3/128/stream.mp3',
+        description: 'Pop & aktuelle Hits – Niedersachsen',
+        cover: '',
+        color: '#2ed573'
+      },
+      {
+        id: 'bayern3',
+        name: 'Bayern 3',
+        url: 'https://dispatcher.rndfnk.com/br/br3/live/mp3/mid',
+        description: 'Hits, Hits, Hits – Bayern',
+        cover: '',
+        color: '#ff6348'
+      },
+      {
+        id: 'wdr2',
+        name: 'WDR 2',
+        url: 'https://wdr-wdr2-rheinland.icecastssl.wdr.de/wdr/wdr2/rheinland/mp3/128/stream.mp3',
+        description: 'Pop & Information – Rheinland',
+        cover: '',
+        color: '#a55eea'
+      },
+      {
+        id: 'fritz',
+        name: 'Fritz (rbb)',
+        url: 'https://dispatcher.rndfnk.com/rbb/rbbfritz/live/mp3/mid',
+        description: 'Junge Welle – Berlin/Brandenburg',
+        cover: '',
+        color: '#ff4757'
+      }
+    ];
+
+    // Verfügbare Farben für die Auswahl
+    const COLORS = [
+      '#4a9eff', '#2ed573', '#e8b830', '#ff6348',
+      '#a55eea', '#ff4757', '#1abc9c', '#fd79a8',
+      '#6c5ce7', '#00cec9', '#e17055', '#636e72'
+    ];
+
+    // ============================================
+    // AudioEngine – Verwaltung der Audio-Wiedergabe
+    // ============================================
+    class AudioEngine {
+      constructor() {
+        this.audio = new Audio();
+        this.audio.preload = 'none';
+        this.audio.volume = 0.8;
+        this.currentStationId = null;
+        this.state = 'stopped'; // stopped, loading, playing, paused, error
+
+        // Event-Listener für Audio-Element
+        this.audio.addEventListener('playing', () => {
+          this.state = 'playing';
+          this._notify();
+          this._updateMediaSession();
+        });
+
+        this.audio.addEventListener('pause', () => {
+          if (this.state !== 'stopped') {
+            this.state = 'paused';
+            this._notify();
+          }
+        });
+
+        this.audio.addEventListener('waiting', () => {
+          this.state = 'loading';
+          this._notify();
+        });
+
+        this.audio.addEventListener('error', () => {
+          if (this.currentStationId) {
+            this.state = 'error';
+            this._notify();
+          }
+        });
+
+        this.listeners = [];
+      }
+
+      // Callback-System für UI-Updates
+      onChange(callback) {
+        this.listeners.push(callback);
+      }
+
+      _notify() {
+        this.listeners.forEach(fn => fn(this.state, this.currentStationId));
+      }
+
+      // Sender abspielen
+      play(station) {
+        // Falls gleicher Sender nur pausiert ist, fortsetzen
+        if (this.currentStationId === station.id && this.state === 'paused') {
+          this.audio.play().catch(() => {
+            this.state = 'error';
+            this._notify();
+          });
+          return;
+        }
+
+        // Neuen Stream laden
+        this.audio.src = station.url;
+        this.currentStationId = station.id;
+        this.state = 'loading';
+        this._notify();
+
+        this.audio.play().catch(() => {
+          this.state = 'error';
+          this._notify();
+        });
+
+        this._currentStation = station;
+        this._updateMediaSession();
+      }
+
+      // Wiedergabe pausieren
+      pause() {
+        this.audio.pause();
+      }
+
+      // Wiedergabe stoppen
+      stop() {
+        this.audio.pause();
+        this.audio.src = '';
+        this.audio.removeAttribute('src');
+        this.currentStationId = null;
+        this.state = 'stopped';
+        this._notify();
+        this._clearMediaSession();
+      }
+
+      // Play/Pause umschalten
+      toggle(station) {
+        if (this.currentStationId === station.id && this.state === 'playing') {
+          this.pause();
+        } else {
+          this.play(station);
+        }
+      }
+
+      // Lautstärke setzen (0-1)
+      setVolume(value) {
+        this.audio.volume = value;
+      }
+
+      // Lautstärke abrufen
+      getVolume() {
+        return this.audio.volume;
+      }
+
+      // Media Session API – Lock-Screen-Steuerung
+      _updateMediaSession() {
+        if (!('mediaSession' in navigator)) return;
+        const station = this._currentStation;
+        if (!station) return;
+
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: station.name,
+          artist: station.description || 'Internet Radio',
+          album: 'StreamDeck Radio',
+          artwork: station.cover ? [
+            { src: station.cover, sizes: '256x256', type: 'image/png' }
+          ] : []
+        });
+
+        navigator.mediaSession.setActionHandler('play', () => this.play(station));
+        navigator.mediaSession.setActionHandler('pause', () => this.pause());
+        navigator.mediaSession.setActionHandler('stop', () => this.stop());
+      }
+
+      _clearMediaSession() {
+        if (!('mediaSession' in navigator)) return;
+        navigator.mediaSession.metadata = null;
+      }
+    }
+
+    // ============================================
+    // StationManager – CRUD und Persistenz
+    // ============================================
+    class StationManager {
+      constructor() {
+        this.stations = this._load();
+      }
+
+      // Sender aus localStorage laden oder Defaults verwenden
+      _load() {
+        try {
+          const data = localStorage.getItem('streamdeck_stations');
+          if (data) {
+            return JSON.parse(data);
+          }
+        } catch (e) {
+          console.warn('Fehler beim Laden der Sender:', e);
+        }
+        return structuredClone(DEFAULT_STATIONS);
+      }
+
+      // Sender in localStorage speichern
+      _save() {
+        localStorage.setItem('streamdeck_stations', JSON.stringify(this.stations));
+      }
+
+      // Alle Sender abrufen
+      getAll() {
+        return this.stations;
+      }
+
+      // Sender nach ID finden
+      getById(id) {
+        return this.stations.find(s => s.id === id);
+      }
+
+      // Neuen Sender hinzufügen
+      add(station) {
+        station.id = 'station_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        this.stations.push(station);
+        this._save();
+        return station;
+      }
+
+      // Sender aktualisieren
+      update(id, data) {
+        const idx = this.stations.findIndex(s => s.id === id);
+        if (idx >= 0) {
+          this.stations[idx] = { ...this.stations[idx], ...data };
+          this._save();
+        }
+      }
+
+      // Sender löschen
+      remove(id) {
+        this.stations = this.stations.filter(s => s.id !== id);
+        this._save();
+      }
+
+      // Sortierung aktualisieren (nach Drag & Drop)
+      reorder(fromIndex, toIndex) {
+        const [moved] = this.stations.splice(fromIndex, 1);
+        this.stations.splice(toIndex, 0, moved);
+        this._save();
+      }
+
+      // Export als JSON
+      exportJSON() {
+        return JSON.stringify(this.stations, null, 2);
+      }
+
+      // Import aus JSON
+      importJSON(json) {
+        const data = JSON.parse(json);
+        if (!Array.isArray(data)) throw new Error('Ungültiges Format');
+        // Validierung: Jeder Eintrag braucht mindestens name und url
+        data.forEach(s => {
+          if (!s.name || !s.url) throw new Error('Sender benötigen Name und URL');
+          if (!s.id) s.id = 'station_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        });
+        this.stations = data;
+        this._save();
+      }
+
+      // Auf Werkseinstellungen zurücksetzen
+      reset() {
+        this.stations = structuredClone(DEFAULT_STATIONS);
+        this._save();
+      }
+    }
+
+    // ============================================
+    // UIRenderer – DOM-Rendering und Interaktion
+    // ============================================
+    class UIRenderer {
+      constructor(audioEngine, stationManager) {
+        this.audio = audioEngine;
+        this.stations = stationManager;
+        this.dragSourceIndex = null;
+
+        this._cacheElements();
+        this._bindEvents();
+        this._initTheme();
+        this._renderStations();
+        this._selectInitialStation();
+
+        // Audio-Zustandsänderungen abhören
+        this.audio.onChange((state, stationId) => {
+          this._updatePlayerUI(state, stationId);
+          this._updateCardStates(stationId);
+        });
+      }
+
+      // DOM-Referenzen cachen
+      _cacheElements() {
+        this.el = {
+          grid: document.getElementById('stations-grid'),
+          player: document.getElementById('bottom-player'),
+          playerName: document.getElementById('player-name'),
+          playerDesc: document.getElementById('player-desc'),
+          playerCover: document.getElementById('player-cover'),
+          playerStatus: document.getElementById('player-status'),
+          btnPlay: document.getElementById('btn-play'),
+          btnStop: document.getElementById('btn-stop'),
+          btnAdd: document.getElementById('btn-add'),
+          btnTheme: document.getElementById('btn-theme'),
+          btnMenu: document.getElementById('btn-menu'),
+          volumeSlider: document.getElementById('volume-slider'),
+          volumeIcon: document.getElementById('volume-icon'),
+          modalStation: document.getElementById('modal-station'),
+          modalStationTitle: document.getElementById('modal-station-title'),
+          modalStationClose: document.getElementById('modal-station-close'),
+          modalStationCancel: document.getElementById('modal-station-cancel'),
+          modalStationSave: document.getElementById('modal-station-save'),
+          modalStationDelete: document.getElementById('modal-station-delete'),
+          stationEditId: document.getElementById('station-edit-id'),
+          stationName: document.getElementById('station-name'),
+          stationUrl: document.getElementById('station-url'),
+          stationDesc: document.getElementById('station-desc'),
+          stationCover: document.getElementById('station-cover'),
+          colorOptions: document.getElementById('color-options'),
+          modalMenu: document.getElementById('modal-menu'),
+          modalMenuClose: document.getElementById('modal-menu-close'),
+          menuImport: document.getElementById('menu-import'),
+          menuExport: document.getElementById('menu-export'),
+          menuReset: document.getElementById('menu-reset'),
+          fileImport: document.getElementById('file-import'),
+          toasts: document.getElementById('toast-container')
+        };
+      }
+
+      // Event-Listener registrieren
+      _bindEvents() {
+        // Header-Buttons
+        this.el.btnAdd.addEventListener('click', () => this._openStationModal());
+        this.el.btnTheme.addEventListener('click', () => this._toggleTheme());
+        this.el.btnMenu.addEventListener('click', () => this._openModal(this.el.modalMenu));
+
+        // Player-Steuerung
+        this.el.btnPlay.addEventListener('click', () => this._handlePlayPause());
+        this.el.btnStop.addEventListener('click', () => this.audio.stop());
+
+        // Lautstärke
+        this.el.volumeSlider.addEventListener('input', (e) => {
+          this.audio.setVolume(e.target.value / 100);
+          this._updateVolumeIcon();
+        });
+
+        this.el.volumeIcon.addEventListener('click', () => {
+          const isMuted = this.audio.getVolume() === 0;
+          if (isMuted) {
+            this.audio.setVolume(0.8);
+            this.el.volumeSlider.value = 80;
+          } else {
+            this.audio.setVolume(0);
+            this.el.volumeSlider.value = 0;
+          }
+          this._updateVolumeIcon();
+        });
+
+        // Sender-Modal
+        this.el.modalStationClose.addEventListener('click', () => this._closeModal(this.el.modalStation));
+        this.el.modalStationCancel.addEventListener('click', () => this._closeModal(this.el.modalStation));
+        this.el.modalStationSave.addEventListener('click', () => this._saveStation());
+        this.el.modalStationDelete.addEventListener('click', () => this._deleteStation());
+        this.el.modalStation.addEventListener('click', (e) => {
+          if (e.target === this.el.modalStation) this._closeModal(this.el.modalStation);
+        });
+
+        // Menü-Modal
+        this.el.modalMenuClose.addEventListener('click', () => this._closeModal(this.el.modalMenu));
+        this.el.modalMenu.addEventListener('click', (e) => {
+          if (e.target === this.el.modalMenu) this._closeModal(this.el.modalMenu);
+        });
+
+        // Import/Export
+        this.el.menuExport.addEventListener('click', () => this._exportStations());
+        this.el.menuImport.addEventListener('click', () => this.el.fileImport.click());
+        this.el.fileImport.addEventListener('change', (e) => this._importStations(e));
+        this.el.menuReset.addEventListener('click', () => this._resetStations());
+
+        // Keyboard: Escape schließt Modals
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            this._closeModal(this.el.modalStation);
+            this._closeModal(this.el.modalMenu);
+          }
+        });
+      }
+
+      // ---- Theme ----
+
+      _initTheme() {
+        const saved = localStorage.getItem('streamdeck_theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', saved);
+        this.el.btnTheme.textContent = saved === 'dark' ? '🌙' : '☀️';
+      }
+
+      _toggleTheme() {
+        const current = document.documentElement.getAttribute('data-theme');
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('streamdeck_theme', next);
+        this.el.btnTheme.textContent = next === 'dark' ? '🌙' : '☀️';
+      }
+
+      // ---- Sender rendern ----
+
+      _renderStations() {
+        const all = this.stations.getAll();
+        this.el.grid.innerHTML = '';
+
+        if (all.length === 0) {
+          this.el.grid.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">📻</div>
+              <div class="empty-state-text">Keine Sender vorhanden</div>
+              <div class="empty-state-hint">Füge einen neuen Sender hinzu oder importiere eine Liste.</div>
+            </div>`;
+          return;
+        }
+
+        // Featured Sender zuerst
+        const featured = all.filter(s => s.featured);
+        const regular = all.filter(s => !s.featured);
+        const sorted = [...featured, ...regular];
+
+        sorted.forEach((station, idx) => {
+          const card = this._createStationCard(station, all.indexOf(station));
+          this.el.grid.appendChild(card);
+        });
+
+        this._updateCardStates(this.audio.currentStationId);
+      }
+
+      _createStationCard(station, dataIndex) {
+        const card = document.createElement('div');
+        card.className = `station-card${station.featured ? ' featured' : ''}`;
+        card.dataset.id = station.id;
+        card.dataset.index = dataIndex;
+        card.style.setProperty('--card-accent', station.color || '#4a9eff');
+        card.draggable = true;
+
+        const initial = station.name.charAt(0).toUpperCase();
+        const coverHTML = station.cover
+          ? `<img src="${this._escapeHTML(station.cover)}" alt="${this._escapeHTML(station.name)}" onerror="this.style.display='none';this.parentNode.textContent='${initial}'">`
+          : initial;
+
+        const equalizerHTML = `<div class="equalizer" style="display:none">
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        </div>`;
+
+        card.innerHTML = `
+          <div class="station-card-inner">
+            <div class="station-cover" style="background:${station.color || '#4a9eff'}">
+              ${coverHTML}
+              ${equalizerHTML}
+            </div>
+            <div class="station-info">
+              <div class="station-name">
+                ${this._escapeHTML(station.name)}
+                ${station.featured ? '<span class="station-badge">★ Hauptsender</span>' : ''}
+              </div>
+              <div class="station-desc">${this._escapeHTML(station.description || '')}</div>
+            </div>
+          </div>
+          <div class="station-actions">
+            <button class="station-action-btn" data-action="edit" title="Bearbeiten">✎</button>
+            <button class="station-action-btn danger" data-action="delete" title="Löschen">🗑</button>
+          </div>`;
+
+        // Klick → Abspielen
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.station-action-btn')) return;
+          this.audio.toggle(station);
+          this._showPlayer(station);
+        });
+
+        // Aktions-Buttons
+        card.querySelector('[data-action="edit"]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this._openStationModal(station);
+        });
+
+        card.querySelector('[data-action="delete"]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          this._confirmDelete(station);
+        });
+
+        // Drag & Drop
+        card.addEventListener('dragstart', (e) => {
+          this.dragSourceIndex = parseInt(card.dataset.index);
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        });
+
+        card.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          card.classList.add('drag-over');
+        });
+
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('drag-over');
+        });
+
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          const targetIndex = parseInt(card.dataset.index);
+          if (this.dragSourceIndex !== null && this.dragSourceIndex !== targetIndex) {
+            this.stations.reorder(this.dragSourceIndex, targetIndex);
+            this._renderStations();
+            this._toast('Reihenfolge geändert', 'success');
+          }
+        });
+
+        // Touch-basiertes Sortieren (langes Drücken)
+        let touchTimer = null;
+        card.addEventListener('touchstart', (e) => {
+          touchTimer = setTimeout(() => {
+            if (navigator.vibrate) navigator.vibrate(50);
+            card.draggable = true;
+          }, 500);
+        }, { passive: true });
+
+        card.addEventListener('touchend', () => {
+          clearTimeout(touchTimer);
+        });
+
+        card.addEventListener('touchmove', () => {
+          clearTimeout(touchTimer);
+        });
+
+        return card;
+      }
+
+      // ---- Karten-Status aktualisieren ----
+
+      _updateCardStates(activeId) {
+        document.querySelectorAll('.station-card').forEach(card => {
+          const isPlaying = card.dataset.id === activeId && this.audio.state === 'playing';
+          card.classList.toggle('playing', isPlaying);
+          const eq = card.querySelector('.equalizer');
+          if (eq) eq.style.display = isPlaying ? 'flex' : 'none';
+        });
+      }
+
+      // ---- Player-UI ----
+
+      _showPlayer(station) {
+        this.el.player.classList.remove('hidden');
+        this.el.playerName.textContent = station.name;
+        this.el.playerDesc.textContent = station.description || 'Internet Radio';
+        const initial = station.name.charAt(0).toUpperCase();
+        this.el.playerCover.style.background = station.color || '#4a9eff';
+        if (station.cover) {
+          this.el.playerCover.innerHTML = `<img src="${this._escapeHTML(station.cover)}" alt="" onerror="this.style.display='none';this.parentNode.textContent='${initial}'">`;
+        } else {
+          this.el.playerCover.textContent = initial;
+        }
+      }
+
+      _updatePlayerUI(state, stationId) {
+        // Play/Pause-Button aktualisieren
+        switch (state) {
+          case 'playing':
+            this.el.btnPlay.textContent = '⏸';
+            this.el.playerStatus.textContent = '';
+            this.el.playerStatus.className = 'player-status';
+            break;
+          case 'paused':
+            this.el.btnPlay.textContent = '▶';
+            this.el.playerStatus.textContent = '';
+            this.el.playerStatus.className = 'player-status';
+            break;
+          case 'loading':
+            this.el.btnPlay.textContent = '⏸';
+            this.el.playerStatus.textContent = 'Lädt...';
+            this.el.playerStatus.className = 'player-status loading';
+            break;
+          case 'error':
+            this.el.btnPlay.textContent = '▶';
+            this.el.playerStatus.textContent = 'Fehler';
+            this.el.playerStatus.className = 'player-status error';
+            this._toast('Stream nicht erreichbar. Prüfe die URL.', 'error');
+            break;
+          case 'stopped':
+            this.el.btnPlay.textContent = '▶';
+            this.el.playerStatus.textContent = '';
+            this.el.playerStatus.className = 'player-status';
+            this.el.player.classList.add('hidden');
+            break;
+        }
+      }
+
+      _handlePlayPause() {
+        if (!this.audio.currentStationId) return;
+        const station = this.stations.getById(this.audio.currentStationId);
+        if (station) this.audio.toggle(station);
+      }
+
+      _updateVolumeIcon() {
+        const vol = this.audio.getVolume();
+        if (vol === 0) this.el.volumeIcon.textContent = '🔇';
+        else if (vol < 0.5) this.el.volumeIcon.textContent = '🔉';
+        else this.el.volumeIcon.textContent = '🔊';
+      }
+
+      // ---- Initialer Sender (vorausgewählt) ----
+
+      _selectInitialStation() {
+        const featured = this.stations.getAll().find(s => s.featured);
+        if (featured) {
+          this._showPlayer(featured);
+          // Nicht automatisch starten (Autoplay-Policy)
+        }
+      }
+
+      // ---- Sender-Modal ----
+
+      _openStationModal(station = null) {
+        this._renderColorOptions();
+        if (station) {
+          this.el.modalStationTitle.textContent = 'Sender bearbeiten';
+          this.el.stationEditId.value = station.id;
+          this.el.stationName.value = station.name;
+          this.el.stationUrl.value = station.url;
+          this.el.stationDesc.value = station.description || '';
+          this.el.stationCover.value = station.cover || '';
+          this._selectColor(station.color || COLORS[0]);
+          this.el.modalStationDelete.style.display = 'inline-block';
+        } else {
+          this.el.modalStationTitle.textContent = 'Sender hinzufügen';
+          this.el.stationEditId.value = '';
+          this.el.stationName.value = '';
+          this.el.stationUrl.value = '';
+          this.el.stationDesc.value = '';
+          this.el.stationCover.value = '';
+          this._selectColor(COLORS[0]);
+          this.el.modalStationDelete.style.display = 'none';
+        }
+        this._openModal(this.el.modalStation);
+      }
+
+      _renderColorOptions() {
+        this.el.colorOptions.innerHTML = COLORS.map(c =>
+          `<div class="color-option" data-color="${c}" style="background:${c}" title="${c}"></div>`
+        ).join('');
+        this.el.colorOptions.addEventListener('click', (e) => {
+          const opt = e.target.closest('.color-option');
+          if (opt) this._selectColor(opt.dataset.color);
+        });
+      }
+
+      _selectColor(color) {
+        document.querySelectorAll('.color-option').forEach(el => {
+          el.classList.toggle('selected', el.dataset.color === color);
+        });
+        this._selectedColor = color;
+      }
+
+      _saveStation() {
+        const name = this.el.stationName.value.trim();
+        const url = this.el.stationUrl.value.trim();
+        if (!name || !url) {
+          this._toast('Name und URL sind Pflichtfelder.', 'error');
+          return;
+        }
+
+        const data = {
+          name,
+          url,
+          description: this.el.stationDesc.value.trim(),
+          cover: this.el.stationCover.value.trim(),
+          color: this._selectedColor
+        };
+
+        const editId = this.el.stationEditId.value;
+        if (editId) {
+          this.stations.update(editId, data);
+          this._toast('Sender aktualisiert.', 'success');
+        } else {
+          this.stations.add(data);
+          this._toast('Sender hinzugefügt.', 'success');
+        }
+
+        this._closeModal(this.el.modalStation);
+        this._renderStations();
+      }
+
+      _deleteStation() {
+        const editId = this.el.stationEditId.value;
+        if (!editId) return;
+        if (this.audio.currentStationId === editId) {
+          this.audio.stop();
+        }
+        this.stations.remove(editId);
+        this._closeModal(this.el.modalStation);
+        this._renderStations();
+        this._toast('Sender gelöscht.', 'success');
+      }
+
+      _confirmDelete(station) {
+        if (confirm(`"${station.name}" wirklich löschen?`)) {
+          if (this.audio.currentStationId === station.id) {
+            this.audio.stop();
+          }
+          this.stations.remove(station.id);
+          this._renderStations();
+          this._toast('Sender gelöscht.', 'success');
+        }
+      }
+
+      // ---- Import/Export ----
+
+      _exportStations() {
+        const json = this.stations.exportJSON();
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'streamdeck-sender.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        this._closeModal(this.el.modalMenu);
+        this._toast('Senderliste exportiert.', 'success');
+      }
+
+      _importStations(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            this.stations.importJSON(e.target.result);
+            this._renderStations();
+            this._closeModal(this.el.modalMenu);
+            this._toast(`${this.stations.getAll().length} Sender importiert.`, 'success');
+          } catch (err) {
+            this._toast('Import fehlgeschlagen: ' + err.message, 'error');
+          }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+      }
+
+      _resetStations() {
+        if (confirm('Alle Sender auf Werkseinstellungen zurücksetzen? Eigene Sender gehen verloren.')) {
+          this.audio.stop();
+          this.stations.reset();
+          this._renderStations();
+          this._selectInitialStation();
+          this._closeModal(this.el.modalMenu);
+          this._toast('Werkseinstellungen wiederhergestellt.', 'success');
+        }
+      }
+
+      // ---- Modals ----
+
+      _openModal(el) {
+        el.classList.add('visible');
+      }
+
+      _closeModal(el) {
+        el.classList.remove('visible');
+      }
+
+      // ---- Toasts ----
+
+      _toast(message, type = 'info') {
+        const icons = { success: '✓', error: '✕', info: 'ℹ' };
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.innerHTML = `<span>${icons[type] || ''}</span> ${this._escapeHTML(message)}`;
+        this.el.toasts.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+      }
+
+      // ---- Hilfsfunktionen ----
+
+      _escapeHTML(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+      }
+    }
+
+    // ============================================
+    // App initialisieren
+    // ============================================
+    const audioEngine = new AudioEngine();
+    const stationManager = new StationManager();
+    const ui = new UIRenderer(audioEngine, stationManager);
+
+    // Service Worker registrieren
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(err => {
+        console.warn('Service Worker Registrierung fehlgeschlagen:', err);
+      });
+    }
+  </script>
+</body>
+</html>
